@@ -12,9 +12,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
         // ★★★ 여기가 핵심입니다 ★★★
         // 윈도우 경로의 백슬래시(\)는 슬래시(/)로 바꿔야 합니다.
         // 앞에 'file:///'를 붙이고, 맨 뒤에도 '/'를 꼭 붙여주세요.
-        String myLocalFolder = "file:///C:/Users/DU/Desktop/get/MSA_Coffee/uploads/";
-
-        registry.addResourceHandler("/images/**")
-                .addResourceLocations(myLocalFolder);
+        registry.addResourceHandler("/uploads/**")
+                .addResourceLocations("file:///C:/Users/DU/Desktop/get/MSA_Coffee7/uploads/");
     }
 }

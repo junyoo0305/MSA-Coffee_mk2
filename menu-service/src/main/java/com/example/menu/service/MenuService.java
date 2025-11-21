@@ -53,7 +53,7 @@ public class MenuService {
                 Files.copy(file.getInputStream(), filePath);
 
                 // DB에 저장할 접근 URL (/images/파일명)
-                imagePath = "/images/" + fileName;
+                imagePath = "/uploads/" + fileName;
 
             } catch (IOException e) {
                 throw new RuntimeException("이미지 저장 실패: " + e.getMessage());

@@ -2,6 +2,9 @@ let stockModal;
 let historyModal;
 
 document.addEventListener('DOMContentLoaded', function() {
+
+    if (!checkPagePermission(['ADMIN'])) return;
+
     //두 모달 초기화를 한 곳에서
     stockModal = new bootstrap.Modal(document.getElementById('stockModal'));
     historyModal = new bootstrap.Modal(document.getElementById('historyModal'));

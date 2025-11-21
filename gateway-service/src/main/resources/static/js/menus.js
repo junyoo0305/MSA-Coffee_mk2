@@ -1,44 +1,35 @@
-// API 엔드포인트 (게이트웨이 8000번 포트로 수정)
-const MENU_SERVICE_URL = 'http://localhost:8000/api/menus';
-// const STOCK_SERVICE_URL = ...; // (제거) 재고 서비스 호출 제거
+// API 엔드포인트
+const MENU_SERVICE_URL = '/api/menus';
 
 document.addEventListener('DOMContentLoaded', () => {
-    // (수정) 함수 이름 변경: loadMenuAndStockList -> loadMenuList
+
+    if (!checkPagePermission(['ADMIN'])) return;
+
     loadMenuList();
 
     const createMenuForm = document.getElementById('create-menu-form');
-    createMenuForm.addEventListener('submit', handleCreateMenu);
+    if (createMenuForm) {
+        createMenuForm.addEventListener('submit', handleCreateMenu);
+    }
 });
 
-// (수정) loadMenuList: 재고 관련 로직 모두 제거
+// 메뉴 목록 로드
 async function loadMenuList() {
     try {
-        // 1. 메뉴 서비스에서 모든 메뉴를 가져옵니다.
-        const menuResponse = await fetch(MENU_SERVICE_URL);
-        if (!menuResponse.ok) throw new Error('메뉴 로딩 실패');
-        const menus = await menuResponse.json();
+        const response = await fetch(MENU_SERVICE_URL);
+        if (!response.ok) throw new Error('메뉴 로딩 실패');
 
-        // 2. (제거) 스톡 서비스에서 재고 정보 가져오는 로직 전체 삭제
-
-        // 3. (제거) 재고 정보 Map 변환 로직 삭제
-
+        const menus = await response.json();
         const tableBody = document.querySelector('#menu-stock-table tbody');
-        tableBody.innerHTML = ''; // 기존 목록 초기화
+        tableBody.innerHTML = '';
 
-        // 4. (수정) 메뉴 정보만으로 테이블을 그립니다. (재고 열 제거)
         menus.forEach(menu => {
-            // ★★★ 수정된 이미지 경로 처리 로직 ★★★
-            let imgSrc = 'https://via.placeholder.com/50?text=No+Img'; // 기본값
-
+            // 이미지 경로 처리
+            let imgSrc = 'https://via.placeholder.com/50?text=No+Img';
             if (menu.imageUrl) {
-                if (menu.imageUrl.startsWith('http')) {
-                    // 1. http로 시작하면 (외부 인터넷 이미지) -> 그대로 사용
-                    imgSrc = menu.imageUrl;
-                } else {
-                    // 2. 아니면 (직접 업로드한 로컬 이미지) -> 게이트웨이 주소 붙이기
-                    imgSrc = `http://localhost:8000${menu.imageUrl}`;
-                }
+                imgSrc = menu.imageUrl.startsWith('http') ? menu.imageUrl : menu.imageUrl;
             }
+
             const row = `
                 <tr>
                     <td>${menu.id}</td>
@@ -50,7 +41,7 @@ async function loadMenuList() {
                     <td class="text-muted small">${menu.description || '-'}</td>
                     <td>${menu.price.toLocaleString()}원</td>
                     <td>
-                        <button class="delete-btn" data-menu-id="${menu.id}">
+                        <button class="btn btn-sm btn-danger delete-btn" data-menu-id="${menu.id}">
                             삭제
                         </button>
                     </td>
@@ -59,7 +50,7 @@ async function loadMenuList() {
             tableBody.innerHTML += row;
         });
 
-        // 5. (수정) '재고 저장' 버튼 -> '삭제' 버튼에 이벤트 리스너 추가
+        // 삭제 버튼 이벤트 연결
         document.querySelectorAll('.delete-btn').forEach(button => {
             button.addEventListener('click', handleDeleteMenu);
         });
@@ -69,22 +60,29 @@ async function loadMenuList() {
     }
 }
 
-// (유지) 새 상품 추가 (menu-service 호출)
+// ★ [핵심 수정] 새 상품 추가 (토큰 포함)
 async function handleCreateMenu(event) {
     event.preventDefault();
+
+    // 1. 토큰 가져오기
+    const token = localStorage.getItem('token');
+    if (!token) {
+        alert("로그인이 필요합니다.");
+        window.location.href = '/login';
+        return;
+    }
 
     const name = document.getElementById('name').value;
     const description = document.getElementById('description').value;
     const price = document.getElementById('price').value;
     const fileInput = document.getElementById('file');
 
-    // ★ JSON 대신 FormData 객체 생성
+    // 2. FormData 생성
     const formData = new FormData();
     formData.append("name", name);
     formData.append("description", description);
     formData.append("price", price);
 
-    // 파일이 선택되었을 때만 추가
     if (fileInput.files.length > 0) {
         formData.append("file", fileInput.files[0]);
     }
@@ -92,13 +90,17 @@ async function handleCreateMenu(event) {
     try {
         const response = await fetch(MENU_SERVICE_URL, {
             method: 'POST',
-            // ★ 주의: FormData 전송 시에는 headers에 'Content-Type'을 직접 설정하면 안 됩니다.
-            // 브라우저가 자동으로 boundary를 포함한 multipart/form-data 헤더를 설정합니다.
+            headers: {
+                // ★ 중요: FormData 전송 시 'Content-Type'은 설정하면 안 됨 (브라우저가 자동 설정)
+                // 대신 'Authorization' 헤더는 반드시 추가해야 함!
+                'Authorization': `Bearer ${token}`
+            },
             body: formData
         });
 
         if (!response.ok) {
-            throw new Error('상품 추가 실패');
+            const errorText = await response.text();
+            throw new Error(errorText || '상품 추가 실패');
         }
 
         alert('상품이 성공적으로 추가되었습니다.');
@@ -111,12 +113,16 @@ async function handleCreateMenu(event) {
     }
 }
 
-// (제거) handleUpdateStock 함수 (재고 수정 로직) -> 전체 삭제
-
-// (신규) handleDeleteMenu 함수 (삭제 로직)
+// ★ [핵심 수정] 상품 삭제 (토큰 포함)
 async function handleDeleteMenu(event) {
     const button = event.target;
     const menuId = button.dataset.menuId;
+    const token = localStorage.getItem('token'); // 토큰 확인
+
+    if (!token) {
+        alert("로그인이 필요합니다.");
+        return;
+    }
 
     if (!confirm(`[메뉴 ID: ${menuId}] 상품을 정말 삭제하시겠습니까?`)) {
         return;
@@ -124,7 +130,11 @@ async function handleDeleteMenu(event) {
 
     try {
         const response = await fetch(`${MENU_SERVICE_URL}/${menuId}`, {
-            method: 'DELETE'
+            method: 'DELETE',
+            headers: {
+                // ★ 삭제 요청에도 토큰이 필요합니다
+                'Authorization': `Bearer ${token}`
+            }
         });
 
         if (!response.ok) {

@@ -9,6 +9,9 @@ let cart = []; // { menuId, name, quantity, price, totalPrice, selectedOptions, 
 let currentSelectedMenuId = null; // 모달에서 사용할 현재 메뉴 ID
 
 document.addEventListener('DOMContentLoaded', () => {
+
+    if (!checkPagePermission(['USER', 'ADMIN'])) return;
+
     loadMenuList();
 
     // [주문하기] 버튼

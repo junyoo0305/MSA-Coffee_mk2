@@ -12,7 +12,7 @@ public class AdminInterceptor implements HandlerInterceptor {
         String path = request.getRequestURI();
         
         // 관리자 관련 경로가 아닌 경우 필터링하지 않음
-        if (!path.startsWith("/admin") && !path.startsWith("/api/admin")) {
+        if (!path.startsWith("/admin") && !path.startsWith("/api/admin") && !path.startsWith("/customers")) {
             return true;
         }
 

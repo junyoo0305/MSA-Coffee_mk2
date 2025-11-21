@@ -206,6 +206,12 @@ body {
     padding: 30px;
     background-color: #fffbf7;
 }
+.modal-backdrop {
+    z-index: 1040 !important; /* 배경의 높이 */
+}
+.modal {
+    z-index: 1055 !important; /* 모달의 높이를 배경보다 높게 설정 */
+}
 .close-btn {
     color: rgba(255,255,255,0.8);
     font-size: 28px;

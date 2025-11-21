@@ -2,6 +2,8 @@
 const ORDER_SERVICE_URL = 'http://localhost:8000/api/orders';
 
 document.addEventListener('DOMContentLoaded', () => {
+
+    if (!checkPagePermission(['ADMIN'])) return;
     // 1. 페이지 로드 시 즉시 주문 목록 로드
     loadOrderStatus();
 
